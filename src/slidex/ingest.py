@@ -111,9 +111,10 @@ def _build_encoding(series_list: list, chart_info: ChartInfo) -> dict[str, Any]:
         return encoding
 
     if chart_info.mark == "point":
+        y_name = series_list[0].name if series_list else "value"
         return {
             "x": {"field": "category", "type": "nominal"},
-            "y": {"field": series_list[0].name or "value", "type": "quantitative"},
+            "y": {"field": y_name or "value", "type": "quantitative"},
         }
 
     if len(series_list) == 1:

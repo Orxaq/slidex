@@ -66,12 +66,18 @@ def _add_native_chart(slide: Any, chart: SlideChart, ooxml_type: int) -> None:
         chart_data.categories = categories
         chart_data.add_series("Values", values)
     elif "series" in data_values[0]:
-        x_field = encoding.get("x", {}).get("field", "category")
-        y_field = encoding.get("y", {}).get("field", "value")
+        x_enc = encoding.get("x", {})
+        y_enc = encoding.get("y", {})
+        if x_enc.get("type") == "nominal":
+            cat_field = x_enc.get("field", "category")
+            val_field = y_enc.get("field", "value")
+        else:
+            cat_field = y_enc.get("field", "category")
+            val_field = x_enc.get("field", "value")
 
         categories_seen: list[str] = []
         for d in data_values:
-            cat = str(d.get(x_field, ""))
+            cat = str(d.get(cat_field, ""))
             if cat not in categories_seen:
                 categories_seen.append(cat)
         chart_data.categories = categories_seen
@@ -84,21 +90,34 @@ def _add_native_chart(slide: Any, chart: SlideChart, ooxml_type: int) -> None:
 
         for sname in series_names:
             vals = [
-                d.get(y_field, 0)
+                d.get(val_field, 0)
                 for d in data_values
                 if d.get("series") == sname
             ]
             chart_data.add_series(sname, vals)
     else:
-        x_field = encoding.get("x", {}).get("field", "category")
-        sample = data_values[0]
-        value_fields = [k for k in sample if k != x_field]
-        y_field_name = value_fields[0] if value_fields else "value"
+        x_enc = encoding.get("x", {})
+        y_enc = encoding.get("y", {})
 
-        categories = [str(d.get(x_field, "")) for d in data_values]
-        values = [d.get(y_field_name, 0) for d in data_values]
+        # Determine which axis is the category (nominal) and which is the value
+        if x_enc.get("type") == "nominal":
+            cat_field = x_enc.get("field", "category")
+            val_field = y_enc.get("field", "value")
+        else:
+            cat_field = y_enc.get("field", "category")
+            val_field = x_enc.get("field", "value")
+
+        # Try to find the value field in the data
+        sample = data_values[0]
+        if val_field not in sample:
+            # Fallback: use the first field that isn't the category field
+            value_fields = [k for k in sample if k != cat_field]
+            val_field = value_fields[0] if value_fields else "value"
+
+        categories = [str(d.get(cat_field, "")) for d in data_values]
+        values = [d.get(val_field, 0) for d in data_values]
         chart_data.categories = categories
-        chart_data.add_series(y_field_name, values)
+        chart_data.add_series(val_field, values)
 
     slide.shapes.add_chart(
         ooxml_type,
