@@ -95,4 +95,4 @@ def _build_figure_code(chart: SlideChart, index: int, fig_name: str) -> str:
 
 
 def _escape(s: str) -> str:
-    return s.replace("\\", "\\\\").replace('"', '\\"')
+    return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")

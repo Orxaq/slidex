@@ -49,7 +49,7 @@ def generate(deck_json: Path, fmt: str, output: Path) -> None:
     from slidex.ir import Deck
 
     deck = Deck.model_validate_json(deck_json.read_text())
-    do_generate(deck, format=fmt, output=output)
+    do_generate(deck, fmt=fmt, output=output)
     click.echo(f"Wrote {output}")
 
 
@@ -66,5 +66,5 @@ def convert(input_path: Path, fmt: str, output: Path) -> None:
     from slidex.ingest import ingest as do_ingest
 
     deck = do_ingest(input_path)
-    do_generate(deck, format=fmt, output=output)
+    do_generate(deck, fmt=fmt, output=output)
     click.echo(f"Wrote {output}")

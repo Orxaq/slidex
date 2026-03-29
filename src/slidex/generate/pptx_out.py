@@ -50,10 +50,42 @@ def _add_slide(prs: Presentation, chart: SlideChart) -> None:
 
 
 def _add_native_chart(slide: Any, chart: SlideChart, ooxml_type: int) -> None:
+    from pptx.chart.data import XyChartData
+    
     encoding = chart.spec.get("encoding", {})
     data_values = chart.data_values
 
     if not data_values:
+        return
+
+    # XY scatter plots use XyChartData instead of CategoryChartData
+    if chart.mark == "point":
+        chart_data = XyChartData()
+        
+        # Group by series if present
+        if "series" in data_values[0]:
+            series_data = {}
+            for d in data_values:
+                series_name = d.get("series", "Series 1")
+                if series_name not in series_data:
+                    series_data[series_name] = []
+                series_data[series_name].append((d.get("x", 0), d.get("y", 0)))
+            
+            for series_name, points in series_data.items():
+                series = chart_data.add_series(series_name)
+                for x, y in points:
+                    series.add_data_point(x, y)
+        else:
+            # Single series
+            series = chart_data.add_series(chart.title or "Data")
+            for d in data_values:
+                series.add_data_point(d.get("x", 0), d.get("y", 0))
+        
+        slide.shapes.add_chart(
+            ooxml_type,
+            Inches(1), Inches(1.2), Inches(8), Inches(5.3),
+            chart_data,
+        )
         return
 
     chart_data = CategoryChartData()

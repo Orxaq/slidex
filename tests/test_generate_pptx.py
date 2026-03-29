@@ -150,6 +150,138 @@ class TestGeneratePptxUnsupported:
         assert any("not supported" in t.lower() for t in texts)
 
 
+class TestGeneratePptxPie:
+    @pytest.fixture
+    def pie_deck(self) -> Deck:
+        return Deck(
+            name="pie_test",
+            charts=[SlideChart(spec={
+                "mark": {"type": "arc"},
+                "data": {"values": [
+                    {"category": "A", "value": 45},
+                    {"category": "B", "value": 35},
+                    {"category": "C", "value": 20},
+                ]},
+                "encoding": {
+                    "theta": {"field": "value", "type": "quantitative"},
+                    "color": {"field": "category", "type": "nominal"},
+                },
+                "x-slide-title": "Market Share",
+            })],
+        )
+
+    def test_pie_creates_chart(self, pie_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(pie_deck, output=out)
+        prs = Presentation(str(out))
+        chart_shapes = [s for s in prs.slides[0].shapes if s.has_chart]
+        assert len(chart_shapes) == 1
+
+    def test_pie_chart_type(self, pie_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(pie_deck, output=out)
+        prs = Presentation(str(out))
+        chart = next(s for s in prs.slides[0].shapes if s.has_chart).chart
+        assert chart.chart_type == XL_CHART_TYPE.PIE
+
+    def test_pie_has_correct_categories(self, pie_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(pie_deck, output=out)
+        prs = Presentation(str(out))
+        chart = next(s for s in prs.slides[0].shapes if s.has_chart).chart
+        cats = [str(c) for c in chart.plots[0].categories]
+        assert cats == ["A", "B", "C"]
+
+
+class TestGeneratePptxMultiSeries:
+    @pytest.fixture
+    def multi_series_deck(self) -> Deck:
+        return Deck(
+            name="multi_series_test",
+            charts=[SlideChart(spec={
+                "mark": "bar",
+                "data": {"values": [
+                    {"category": "Q1", "series": "Revenue", "value": 100},
+                    {"category": "Q1", "series": "Cost", "value": 60},
+                    {"category": "Q2", "series": "Revenue", "value": 200},
+                    {"category": "Q2", "series": "Cost", "value": 120},
+                ]},
+                "encoding": {
+                    "x": {"field": "category", "type": "nominal"},
+                    "y": {"field": "value", "type": "quantitative"},
+                    "color": {"field": "series", "type": "nominal"},
+                },
+                "x-slide-title": "Revenue vs Cost",
+            })],
+        )
+
+    def test_multi_series_creates_chart(self, multi_series_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(multi_series_deck, output=out)
+        prs = Presentation(str(out))
+        chart_shapes = [s for s in prs.slides[0].shapes if s.has_chart]
+        assert len(chart_shapes) == 1
+
+    def test_multi_series_has_two_series(self, multi_series_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(multi_series_deck, output=out)
+        prs = Presentation(str(out))
+        chart = next(s for s in prs.slides[0].shapes if s.has_chart).chart
+        assert len(chart.plots[0].series) == 2
+
+    def test_multi_series_categories(self, multi_series_deck: Deck, tmp_path: Path):
+        out = tmp_path / "output.pptx"
+        generate_pptx(multi_series_deck, output=out)
+        prs = Presentation(str(out))
+        chart = next(s for s in prs.slides[0].shapes if s.has_chart).chart
+        cats = [str(c) for c in chart.plots[0].categories]
+        assert cats == ["Q1", "Q2"]
+
+
+class TestGeneratePptxHorizontalBar:
+    def test_horizontal_bar_creates_chart(self, tmp_path: Path):
+        deck = Deck(
+            name="horizontal_test",
+            charts=[SlideChart(spec={
+                "mark": "bar",
+                "data": {"values": [
+                    {"category": "A", "value": 10},
+                    {"category": "B", "value": 20},
+                ]},
+                "encoding": {
+                    "y": {"field": "category", "type": "nominal"},
+                    "x": {"field": "value", "type": "quantitative"},
+                },
+                "x-slide-title": "Horizontal Bar",
+            })],
+        )
+        out = tmp_path / "output.pptx"
+        generate_pptx(deck, output=out)
+        prs = Presentation(str(out))
+        chart_shapes = [s for s in prs.slides[0].shapes if s.has_chart]
+        assert len(chart_shapes) == 1
+
+
+class TestGeneratePptxEmptyData:
+    def test_empty_data_no_crash(self, tmp_path: Path):
+        deck = Deck(
+            name="empty_data",
+            charts=[SlideChart(spec={
+                "mark": "bar",
+                "data": {"values": []},
+                "encoding": {
+                    "x": {"field": "category", "type": "nominal"},
+                    "y": {"field": "value", "type": "quantitative"},
+                },
+                "x-slide-title": "Empty",
+            })],
+        )
+        out = tmp_path / "output.pptx"
+        generate_pptx(deck, output=out)
+        prs = Presentation(str(out))
+        assert len(prs.slides) == 1
+
+
 class TestGeneratePptxEmpty:
     def test_empty_deck(self, tmp_path: Path):
         deck = Deck(name="empty")

@@ -1,0 +1,34 @@
+---
+title: example_5_pie_chart
+---
+
+## Chart 1
+
+```js
+const data_s1 = [
+  {
+    "category": "Software",
+    "Revenue": 42.5
+  },
+  {
+    "category": "Hardware",
+    "Revenue": 28.3
+  },
+  {
+    "category": "Services",
+    "Revenue": 15.7
+  },
+  {
+    "category": "Consulting",
+    "Revenue": 10.2
+  },
+  {
+    "category": "Other",
+    "Revenue": 3.3
+  }
+];
+```
+
+```js
+Inputs.table(data_s1)
+```

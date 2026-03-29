@@ -44,8 +44,17 @@ def ingest(path: str | Path) -> Deck:
 
 
 def _extract_title(slide: Slide) -> str:
-    if slide.shapes.title is not None:
-        return slide.shapes.title.text
+    """Extract slide title from title placeholder or first textbox."""
+    if slide.shapes.title is not None and slide.shapes.title.text.strip():
+        return slide.shapes.title.text.strip()
+    
+    # Fallback: look for textboxes (often used for custom titles)
+    for shape in slide.shapes:
+        if shape.shape_type == 17:  # TEXT_BOX
+            text = shape.text.strip()
+            if text:
+                return text
+    
     return ""
 
 
@@ -58,8 +67,13 @@ def _chart_to_vegalite(
         return None
 
     plot = chart.plots[0]
-    categories = [str(c) for c in plot.categories]
     series_list = list(plot.series)
+    
+    # XY scatter charts don't use categories - they have x/y values in series
+    if chart_info.mark == "point":
+        categories = []
+    else:
+        categories = [str(c) for c in plot.categories] if plot.categories else []
 
     data_values = _extract_data(categories, series_list, chart_info)
     encoding = _build_encoding(series_list, chart_info)
@@ -85,6 +99,18 @@ def _extract_data(
 ) -> list[dict[str, Any]]:
     data: list[dict[str, Any]] = []
 
+    # Special handling for XY scatter plots
+    if chart_info.mark == "point":
+        for series in series_list:
+            x_values, y_values = _extract_xy_values(series)
+            name = series.name or "value"
+            for x, y in zip(x_values, y_values):
+                if len(series_list) == 1:
+                    data.append({"x": x, "y": y})
+                else:
+                    data.append({"x": x, "y": y, "series": name})
+        return data
+
     if len(series_list) == 1:
         series = series_list[0]
         name = series.name or "value"
@@ -99,6 +125,39 @@ def _extract_data(
     return data
 
 
+def _extract_xy_values(series) -> tuple[list[float], list[float]]:
+    """Extract X and Y values from an XY scatter series."""
+    from lxml import etree
+    
+    elem = series._element
+    ns = {'c': 'http://schemas.openxmlformats.org/drawingml/2006/chart'}
+    
+    x_values = []
+    y_values = []
+    
+    # Extract X values
+    xval = elem.find('.//c:xVal', namespaces=ns)
+    if xval is not None:
+        numref = xval.find('.//c:numRef', namespaces=ns)
+        if numref is not None:
+            numcache = numref.find('c:numCache', namespaces=ns)
+            if numcache is not None:
+                pts = numcache.findall('.//c:pt', namespaces=ns)
+                x_values = [float(pt.find('c:v', namespaces=ns).text) for pt in pts]
+    
+    # Extract Y values
+    yval = elem.find('.//c:yVal', namespaces=ns)
+    if yval is not None:
+        numref = yval.find('.//c:numRef', namespaces=ns)
+        if numref is not None:
+            numcache = numref.find('c:numCache', namespaces=ns)
+            if numcache is not None:
+                pts = numcache.findall('.//c:pt', namespaces=ns)
+                y_values = [float(pt.find('c:v', namespaces=ns).text) for pt in pts]
+    
+    return x_values, y_values
+
+
 def _build_encoding(series_list: list, chart_info: ChartInfo) -> dict[str, Any]:
     if chart_info.mark == "arc":
         encoding: dict[str, Any] = {
@@ -111,11 +170,14 @@ def _build_encoding(series_list: list, chart_info: ChartInfo) -> dict[str, Any]:
         return encoding
 
     if chart_info.mark == "point":
-        y_name = series_list[0].name if series_list else "value"
-        return {
-            "x": {"field": "category", "type": "nominal"},
-            "y": {"field": y_name or "value", "type": "quantitative"},
+        # XY scatter plots use quantitative x and y
+        encoding: dict[str, Any] = {
+            "x": {"field": "x", "type": "quantitative"},
+            "y": {"field": "y", "type": "quantitative"},
         }
+        if len(series_list) > 1:
+            encoding["color"] = {"field": "series", "type": "nominal"}
+        return encoding
 
     if len(series_list) == 1:
         name = series_list[0].name or "value"

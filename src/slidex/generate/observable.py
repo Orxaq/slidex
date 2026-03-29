@@ -65,6 +65,7 @@ def _build_plot_code(chart: SlideChart, var_name: str) -> str:
     encoding = chart.spec.get("encoding", {})
 
     if mark == "arc":
+        # Observable Plot has no built-in arc/pie mark; render as a data table
         return f"Inputs.table({var_name})"
 
     plot_fn = _MARK_TO_PLOT.get(mark, "Plot.dot")

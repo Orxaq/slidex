@@ -1,0 +1,42 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": {
+    "values": [
+      {
+        "category": "Software",
+        "Revenue": 42.5
+      },
+      {
+        "category": "Hardware",
+        "Revenue": 28.3
+      },
+      {
+        "category": "Services",
+        "Revenue": 15.7
+      },
+      {
+        "category": "Consulting",
+        "Revenue": 10.2
+      },
+      {
+        "category": "Other",
+        "Revenue": 3.3
+      }
+    ]
+  },
+  "encoding": {
+    "theta": {
+      "field": "Revenue",
+      "type": "quantitative"
+    },
+    "color": {
+      "field": "category",
+      "type": "nominal"
+    }
+  },
+  "x-slide-title": "",
+  "x-source-ref": "slide:1/chart:1",
+  "mark": {
+    "type": "arc"
+  }
+}

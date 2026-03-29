@@ -119,6 +119,35 @@ class TestGenerateDashChartTypes:
         assert "px.scatter" in result
 
 
+class TestGenerateDashEscape:
+    def test_newline_in_title_produces_valid_python(self):
+        deck = Deck(name="test", charts=[SlideChart(spec={
+            "mark": "bar",
+            "data": {"values": [{"category": "A", "val": 1}]},
+            "encoding": {
+                "x": {"field": "category", "type": "nominal"},
+                "y": {"field": "val", "type": "quantitative"},
+            },
+            "x-slide-title": "Line One\nLine Two",
+        })])
+        result = generate_dash(deck)
+        compile(result, "<newline_title>", "exec")
+        assert "Line One Line Two" in result
+
+    def test_quote_in_title_produces_valid_python(self):
+        deck = Deck(name="test", charts=[SlideChart(spec={
+            "mark": "bar",
+            "data": {"values": [{"category": "A", "val": 1}]},
+            "encoding": {
+                "x": {"field": "category", "type": "nominal"},
+                "y": {"field": "val", "type": "quantitative"},
+            },
+            "x-slide-title": 'Revenue "Q1"',
+        })])
+        result = generate_dash(deck)
+        compile(result, "<quote_title>", "exec")
+
+
 class TestGenerateDashEmpty:
     def test_empty_deck(self):
         deck = Deck(name="empty")

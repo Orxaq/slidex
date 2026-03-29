@@ -12,17 +12,17 @@ if TYPE_CHECKING:
 
 def generate(
     deck: Deck,
-    format: str,
+    fmt: str,
     output: str | Path | None = None,
 ) -> str:
     """Generate output from a Deck in the specified format."""
-    if format == "observable":
+    if fmt == "observable":
         from slidex.generate.observable import generate_observable
         return generate_observable(deck, output=output)
-    elif format == "dash":
+    elif fmt == "dash":
         from slidex.generate.dash_app import generate_dash
         return generate_dash(deck, output=output)
-    elif format == "pptx":
+    elif fmt == "pptx":
         from slidex.generate.pptx_out import generate_pptx
         if output is None:
             raise ValueError("Output path required for pptx format")
@@ -30,5 +30,5 @@ def generate(
         return str(output)
     else:
         raise ValueError(
-            f"Unsupported format: {format!r}. Use 'observable', 'dash', or 'pptx'."
+            f"Unsupported format: {fmt!r}. Use 'observable', 'dash', or 'pptx'."
         )

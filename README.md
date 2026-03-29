@@ -30,7 +30,7 @@ print(f"Found {len(deck.charts)} charts across {deck.name}")
 ```python
 from slidex import generate
 
-generate(deck, format="observable", output="quarterly_review.md")
+generate(deck, fmt="observable", output="quarterly_review.md")
 ```
 
 ### Generate a Dash app
@@ -38,7 +38,7 @@ generate(deck, format="observable", output="quarterly_review.md")
 ```python
 from slidex import generate
 
-generate(deck, format="dash", output="app.py")
+generate(deck, fmt="dash", output="app.py")
 ```
 
 ### Roundtrip back to PowerPoint
@@ -46,7 +46,7 @@ generate(deck, format="dash", output="app.py")
 ```python
 from slidex import generate
 
-generate(deck, format="pptx", output="quarterly_review_v2.pptx")
+generate(deck, fmt="pptx", output="quarterly_review_v2.pptx")
 ```
 
 ## CLI
@@ -56,3 +56,8 @@ slidex ingest quarterly_review.pptx -o deck.json
 slidex generate deck.json --format observable -o notebook.md
 slidex convert quarterly_review.pptx --format dash -o app.py
 ```
+
+## Limitations
+
+- **Chart-only ingestion:** The ingest pipeline extracts chart data from slides. Bullet text and non-chart content are not currently extracted from PPTX files (the `x-slide-bullets` extension field can be populated manually in the IR).
+- **Pie charts in Observable:** Observable Plot has no built-in arc mark, so pie charts render as data tables in Observable output. Dash and PPTX output handle pie charts natively.
